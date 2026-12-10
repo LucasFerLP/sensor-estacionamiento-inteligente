@@ -460,6 +460,15 @@
   }
   grupo("periodo", b => { periodoMin = +b.dataset.min; cargar(); });
   grupo("escala", b => { escala = b.dataset.esc; renderChart(); });
+
+  // Período y escala iniciales desde el link, ej: index.html?periodo=15&escala=30
+  const qs = new URLSearchParams(location.search);
+  [["periodo", "min"], ["escala", "esc"]].forEach(([id, attr]) => {
+    const btn = [...$(id).children].find(b => b.dataset[attr] === qs.get(id));
+    if (!btn) return;
+    [...$(id).children].forEach(b => b.setAttribute("aria-pressed", b === btn));
+    if (id === "periodo") periodoMin = +btn.dataset.min; else escala = btn.dataset.esc;
+  });
   let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(renderChart, 120); });
 
   cargar();
