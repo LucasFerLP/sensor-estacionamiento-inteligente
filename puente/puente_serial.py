@@ -34,6 +34,14 @@ import requests
 import serial
 from serial.tools import list_ports
 
+# Usa los certificados de Windows en vez de la lista propia de Python.
+# Necesario si un antivirus (ej. Avast) inspecciona las conexiones HTTPS.
+try:
+    import truststore
+    truststore.inject_into_ssl()
+except ImportError:
+    pass
+
 CARPETA = os.path.dirname(os.path.abspath(__file__))
 ZONAS_VALIDAS = {
     "LIBRE",

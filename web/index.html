@@ -368,12 +368,12 @@
       ultimaEtiqueta = y(v);
     });
     // eje X
-    const largo = t1 - t0 > 20 * 3600e3;
+    const largo = t1 - t0 > 20 * 3600e3, corto = t1 - t0 < 10 * 60e3;
     for (let i = 0; i <= 4; i++) {
       const t = t0 + (t1 - t0) * i / 4;
       el("text", { x: x(t), y: H - 6, "text-anchor": i === 0 ? "start" : i === 4 ? "end" : "middle" })
         .textContent = largo ? new Date(t).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
-                             : new Date(t).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+                             : new Date(t).toLocaleTimeString("es-AR", corto ? { hour: "2-digit", minute: "2-digit", second: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
     }
     // línea (se corta si hay un hueco de más de 60 s: el puente estuvo apagado)
     let dPath = "";
