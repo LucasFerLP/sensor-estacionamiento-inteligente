@@ -26,6 +26,7 @@
 """
 
 import os
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -69,6 +70,18 @@ def cargar_config():
     for clave in ("SUPABASE_URL", "SUPABASE_KEY", "PUERTO", "BAUDIOS", "INTERVALO_SEGUNDOS"):
         if os.environ.get(clave):
             config[clave] = os.environ[clave]
+
+    # Si no hay config.env, usa la misma URL y clave pública que la web
+    # (web/config.js), así el proyecto funciona en otra PC sin configurar nada.
+    if not config.get("SUPABASE_URL") or not config.get("SUPABASE_KEY"):
+        ruta_web = os.path.join(CARPETA, "..", "web", "config.js")
+        if os.path.exists(ruta_web):
+            with open(ruta_web, encoding="utf-8") as f:
+                texto = f.read()
+            for clave in ("SUPABASE_URL", "SUPABASE_KEY"):
+                encontrado = re.search(clave + r'\s*:\s*"([^"]+)"', texto)
+                if encontrado and not config.get(clave):
+                    config[clave] = encontrado.group(1)
 
     faltan = [c for c in ("SUPABASE_URL", "SUPABASE_KEY") if not config.get(c)]
     if faltan:
