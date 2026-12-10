@@ -21,6 +21,11 @@ create table if not exists public.lecturas (
 create index if not exists lecturas_creado_en_idx
   on public.lecturas (creado_en desc);
 
+-- Permiso para que la API pública (rol "anon", usado por la clave
+-- publishable) pueda acceder a la tabla. Solo leer e insertar.
+grant usage on schema public to anon;
+grant select, insert on table public.lecturas to anon;
+
 -- Seguridad (Row Level Security).
 -- La clave pública (anon) solo puede INSERTAR lecturas (el puente)
 -- y LEERLAS (la página web). No puede modificar ni borrar.

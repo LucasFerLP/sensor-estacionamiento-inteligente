@@ -236,9 +236,11 @@
 
   // ── Datos ─────────────────────────────────────────────────
   async function api(query) {
-    const r = await fetch(URL_API + "?" + query, {
-      headers: { apikey: CFG.SUPABASE_KEY, Authorization: "Bearer " + CFG.SUPABASE_KEY },
-    });
+    // La clave "anon" clásica (JWT, empieza con "eyJ") va también en
+    // Authorization; la nueva "sb_publishable_..." solo en apikey.
+    const headers = { apikey: CFG.SUPABASE_KEY };
+    if (CFG.SUPABASE_KEY.startsWith("eyJ")) headers.Authorization = "Bearer " + CFG.SUPABASE_KEY;
+    const r = await fetch(URL_API + "?" + query, { headers });
     if (!r.ok) throw new Error("Supabase respondió " + r.status + ": " + (await r.text()).slice(0, 160));
     return r.json();
   }

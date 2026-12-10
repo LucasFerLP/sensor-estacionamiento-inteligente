@@ -104,10 +104,13 @@ def enviar(config, filas):
     url = f"{config['SUPABASE_URL']}/rest/v1/lecturas"
     headers = {
         "apikey": config["SUPABASE_KEY"],
-        "Authorization": f"Bearer {config['SUPABASE_KEY']}",
         "Content-Type": "application/json",
         "Prefer": "return=minimal",
     }
+    # La clave "anon" clásica es un JWT (empieza con "eyJ") y también va
+    # en Authorization. La nueva "sb_publishable_..." solo va en apikey.
+    if config["SUPABASE_KEY"].startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {config['SUPABASE_KEY']}"
     try:
         r = requests.post(url, json=filas, headers=headers, timeout=10)
     except requests.RequestException as e:
