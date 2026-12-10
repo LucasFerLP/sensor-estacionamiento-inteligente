@@ -1,4 +1,4 @@
-# Sensor de Estacionamiento Inteligente
+﻿# Sensor de Estacionamiento Inteligente
 
 Proyecto de **Integración Tecnológica** (Escuela Da Vinci, Tecnicatura en Análisis de Sistemas).
 Alumnos: Hirzfeld Esteban · Fernandez Pico Lucas. Docente: Romero, Facundo Ivan.
@@ -30,7 +30,10 @@ sensor_estacionamiento_1/sensor_estacionamiento_1.ino   código del Arduino
 puente/puente_serial.py                                 Serial → Supabase
 puente/config.example.env                               plantilla de configuración
 sql/supabase_schema.sql                                 tabla y permisos de la base
-web/index.html, web/config.js                           panel de datos
+web/index.html                                          panel de datos (estructura)
+web/css/estilos.css                                     diseño del panel
+web/js/panel.js                                         lógica del panel (Supabase, gráfico, tabla)
+web/config.js                                           URL y clave pública de Supabase
 ```
 
 ## Zonas de distancia
