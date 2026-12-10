@@ -3,193 +3,238 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sensor de Estacionamiento — Panel de datos</title>
+<title>Sensor de Estacionamiento — Panel de telemetría</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
 <style>
+  /* ── Sistema: Swiss Industrial Print ───────────────────────
+     Papel mate, tinta carbón, rojo como único acento estructural.
+     Los colores de zona replican los LEDs reales del prototipo y
+     solo se usan como marcadores de dato. Sin esquinas redondeadas. */
   :root {
-    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
-    --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10);
-    --series: #257de0;
-    --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
-    --radius: 12px;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    color-scheme: light dark;
+    --paper: #F4F4F0; --paper-2: #EAE8E3; --ink: #111111; --ink-2: #5A5A55; --rule: #C9C7C0;
+    --accent: #E61919;
+    --z-libre: #12A532; --z-prec: #F2A900; --z-peligro: #F0782D; --z-max: #E61919;
+    --heavy: "Archivo Black", "Arial Black", "Helvetica Neue", Arial, sans-serif;
+    --mono: "JetBrains Mono", "IBM Plex Mono", Consolas, "Courier New", monospace;
+    color-scheme: light;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
-      --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
-      --series: #338ced;
-    }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--page); color: var(--ink); }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 48px; }
-  header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
-  .sub { color: var(--ink-2); font-size: 14px; margin: 0; }
-  .live { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2);
-          background: var(--surface); border: 1px solid var(--ring); border-radius: 999px; padding: 6px 12px; }
-  .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--axis); }
-  .live.on i { background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }
+  * { box-sizing: border-box; border-radius: 0 !important; }
+  html { background: var(--paper); }
+  body { margin: 0; color: var(--ink); font-family: var(--mono); font-size: 13px; line-height: 1.35; }
+  /* grano de impresión */
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50; opacity: .05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 
-  .banner { background: color-mix(in srgb, var(--warning) 18%, var(--surface)); border: 1px solid var(--ring);
-            border-radius: var(--radius); padding: 10px 14px; font-size: 14px; margin-bottom: 16px; }
-  .banner.err { background: color-mix(in srgb, var(--critical) 14%, var(--surface)); }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 22px 28px 40px; }
+  .mono { font-family: var(--mono); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
+
+  /* ── Cabecera ── */
+  .strip { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; padding-bottom: 10px;
+           border-bottom: 1px solid var(--ink); }
+  .strip span b { font-weight: 700; }
+  .live { display: inline-flex; align-items: center; gap: 8px; }
+  .live i { width: 9px; height: 9px; background: var(--rule); display: inline-block; }
+  .live.on i { background: var(--z-libre); animation: pulso 1.4s steps(2, jump-none) infinite; }
+  @keyframes pulso { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .live.on i { animation: none; } }
+  h1 { font-family: var(--heavy); font-weight: 400; text-transform: uppercase; margin: 18px 0 0;
+       font-size: clamp(1.9rem, 7.2vw, 6.2rem); line-height: .88; letter-spacing: -.045em; overflow-wrap: anywhere; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .mast-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 14px;
+               padding-top: 10px; border-top: 6px solid var(--accent); color: var(--ink-2); }
+
+  .banner { margin: 16px 0 0; padding: 10px 14px; border: 1px solid var(--ink); border-left: 8px solid var(--z-prec);
+            background: var(--paper-2); }
+  .banner.err { border-left-color: var(--accent); }
   .banner[hidden] { display: none; }
 
-  .filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 16px; font-size: 13px; color: var(--ink-2); }
-  .seg { display: inline-flex; background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 3px; gap: 2px; }
-  .seg button { font: inherit; font-size: 13px; color: var(--ink-2); background: none; border: 0; border-radius: 7px;
-                padding: 6px 12px; cursor: pointer; }
-  .seg button:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); }
-  .seg button[aria-pressed="true"] { color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent); font-weight: 600; }
+  /* ── Controles ── */
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; margin: 22px 0 14px; }
+  .ctl { display: flex; align-items: center; gap: 10px; }
+  .ctl > span { color: var(--ink-2); }
+  .seg { display: inline-flex; border: 1px solid var(--ink); }
+  .seg button { font: 500 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink);
+                background: transparent; border: 0; border-left: 1px solid var(--ink); padding: 9px 12px; cursor: pointer; }
+  .seg button:first-child { border-left: 0; }
+  .seg button:hover { background: var(--paper-2); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  .grid { display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
-  .card { background: var(--surface); border: 1px solid var(--ring); border-radius: var(--radius); padding: 18px 20px; min-width: 0; }
-  .card h2 { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
-  .card .note { font-size: 12px; color: var(--ink-2); margin: 0 0 12px; }
-  .hero { grid-column: span 5; display: flex; flex-direction: column; gap: 14px; }
-  .stats { grid-column: span 7; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-  .stat { display: flex; flex-direction: column; justify-content: space-between; }
-  .stat .label { font-size: 13px; color: var(--ink-2); }
-  .stat .value { font-size: 32px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-top: 10px; }
-  .stat .value small { font-size: 15px; font-weight: 500; color: var(--ink-2); margin-left: 2px; }
-  .stat .foot { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+  /* ── Grilla de compartimentos: líneas de 1px con gap ── */
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1px; background: var(--ink); border: 1px solid var(--ink); }
+  .cell { background: var(--paper); padding: 16px 18px 18px; min-width: 0; position: relative; }
+  .tag { display: flex; justify-content: space-between; gap: 12px; color: var(--ink-2); margin-bottom: 10px; }
+  .tag b { color: var(--ink); font-weight: 700; }
 
-  .now { display: flex; align-items: baseline; gap: 6px; }
-  .now .num { font-size: 64px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
-  .now .unit { font-size: 20px; color: var(--ink-2); }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .when { font-size: 12px; color: var(--ink-2); }
+  .now { grid-column: span 7; display: flex; flex-direction: column; justify-content: space-between; min-height: 300px; }
+  .now .big { display: flex; align-items: flex-end; gap: 10px; margin: 6px 0 4px; }
+  .now .num { font-family: var(--heavy); font-size: clamp(5rem, 12vw, 10.5rem); line-height: .8; letter-spacing: -.055em;
+              font-variant-numeric: tabular-nums; }
+  .now .unit { font-family: var(--heavy); font-size: 1.6rem; letter-spacing: -.02em; padding-bottom: 6px; }
+  .now .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+              border-top: 1px solid var(--rule); padding-top: 12px; }
+  .semaforo { display: inline-flex; gap: 0; border: 1px solid var(--ink); }
+  .semaforo span { width: 28px; height: 28px; border-left: 1px solid var(--ink); background: var(--paper-2); }
+  .semaforo span:first-child { border-left: 0; }
+  .semaforo span.on { background: var(--c); }
 
-  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 4px 10px 4px 8px;
-           border-radius: 999px; background: color-mix(in srgb, var(--c) 16%, var(--surface)); color: var(--ink); white-space: nowrap; }
-  .badge svg { width: 14px; height: 14px; flex: none; }
-  .semaforo { display: inline-flex; gap: 8px; padding: 8px 10px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
-  .semaforo span { width: 16px; height: 16px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 12%, transparent); transition: background .2s, box-shadow .2s; }
-  .semaforo span.on { background: var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 70%, transparent); }
+  .stats { grid-column: span 5; margin: 0; min-width: 0; display: grid; grid-template-rows: repeat(3, 1fr); gap: 1px; background: var(--ink); }
+  .stat { background: var(--paper); padding: 14px 18px; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 4px 12px; }
+  .stat dt { color: var(--ink-2); grid-column: 1 / -1; }
+  .stat dd { margin: 0; font-family: var(--heavy); font-size: 2.6rem; line-height: .9; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+  .stat dd small { font-size: 1rem; margin-left: 4px; letter-spacing: 0; }
+  .stat .foot { color: var(--ink-2); text-align: right; }
+  .stat.alert dd { color: var(--accent); }
 
-  .chart-card { grid-column: span 8; }
-  .dist-card { grid-column: span 4; }
-  .table-card { grid-column: span 12; }
+  .chart-cell { grid-column: span 8; }
+  .dist-cell { grid-column: span 4; }
+  .table-cell { grid-column: span 12; }
+  .note { color: var(--ink-2); margin: -4px 0 10px; font-size: 11px; letter-spacing: .04em; }
   .chart { position: relative; }
   .chart svg { display: block; width: 100%; height: 300px; overflow: visible; }
-  .chart text { font-size: 11px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .chart text { font: 10px var(--mono); letter-spacing: .04em; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
   .loading .chart, .loading .bars, .loading table { opacity: .55; transition: opacity .2s; }
-  .tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--ring); border-radius: 8px;
-         box-shadow: 0 6px 20px rgba(0,0,0,.12); padding: 8px 10px; font-size: 12px; min-width: 150px; transform: translate(-50%, -100%); }
-  .tip b { font-size: 15px; display: block; font-variant-numeric: tabular-nums; }
-  .tip .t { color: var(--ink-2); }
+  .tip { position: absolute; pointer-events: none; background: var(--paper); border: 1px solid var(--ink);
+         padding: 8px 10px; min-width: 170px; transform: translate(-50%, -100%); font-size: 11px; }
+  .tip b { font-family: var(--heavy); font-weight: 400; font-size: 20px; letter-spacing: -.02em; display: block; margin-bottom: 4px; }
+  .tip .t { color: var(--ink-2); margin-top: 4px; }
   .tip[hidden] { display: none; }
-  .empty { color: var(--ink-2); font-size: 14px; padding: 60px 0; text-align: center; }
+  .empty { color: var(--ink-2); padding: 60px 0; text-align: center; }
 
-  .bars { display: flex; flex-direction: column; gap: 12px; }
-  .bar .top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; gap: 8px; }
-  .bar .top span:last-child { color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  .bar .track { height: 10px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
-  .bar .fill { height: 100%; border-radius: 4px; background: var(--c); min-width: 2px; transition: width .3s; }
+  .badge { display: inline-flex; align-items: center; gap: 7px; font: 500 11px/1 var(--mono); letter-spacing: .08em;
+           text-transform: uppercase; white-space: nowrap; }
+  .badge i { width: 10px; height: 10px; background: var(--c); outline: 1px solid var(--ink); outline-offset: -1px; flex: none; }
+  .badge.max { color: var(--accent); font-weight: 700; }
 
-  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-  th { text-align: left; font-weight: 500; color: var(--ink-2); border-bottom: 1px solid var(--axis); padding: 8px 10px; }
-  td { border-bottom: 1px solid var(--grid); padding: 7px 10px; }
+  .bars { display: flex; flex-direction: column; }
+  .bar { padding: 10px 0; border-top: 1px solid var(--rule); }
+  .bar:first-child { border-top: 0; padding-top: 2px; }
+  .bar .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 7px; }
+  .bar .rng { color: var(--ink-2); margin-left: 6px; }
+  .bar .val { font-variant-numeric: tabular-nums; }
+  .bar .track { height: 12px; background: var(--paper-2); border: 1px solid var(--ink); }
+  .bar .fill { height: 100%; background: var(--c); transition: width .3s; }
+
+  .table-scroll { max-height: 380px; overflow: auto; border-top: 2px solid var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 500; color: var(--ink-2); padding: 9px 10px; border-bottom: 1px solid var(--ink);
+       position: sticky; top: 0; background: var(--paper); }
+  td { padding: 7px 10px; border-bottom: 1px solid var(--rule); }
+  tbody tr:hover td { background: var(--paper-2); }
   td.r, th.r { text-align: right; }
-  .table-scroll { max-height: 360px; overflow: auto; }
+  td.n { color: var(--ink-2); width: 64px; }
 
-  footer { margin-top: 24px; font-size: 12px; color: var(--ink-2); }
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; margin-top: 16px; color: var(--ink-2); }
 
-  @media (max-width: 860px) {
-    .hero, .stats, .chart-card, .dist-card { grid-column: span 12; }
+  @media (max-width: 920px) {
+    .now, .stats, .chart-cell, .dist-cell { grid-column: span 12; }
+    .now { min-height: 0; }
   }
-  @media (max-width: 520px) {
-    .stats { grid-template-columns: 1fr; }
-    .now .num { font-size: 52px; }
+  @media (max-width: 560px) {
+    .wrap { padding: 16px 14px 32px; }
+    .strip span:nth-child(2), .strip span:nth-child(3) { display: none; }
+    .controls { gap: 10px; }
+    .ctl { flex-wrap: wrap; }
+    .seg button { padding: 9px 9px; }
+    .cell { padding: 14px 12px; }
+    td, th { padding: 7px 6px; }
+    td.n, th:first-child { display: none; }
   }
 </style>
 </head>
 <body>
 <div class="wrap" id="app">
   <header>
-    <div>
-      <h1>Sensor de Estacionamiento Inteligente</h1>
-      <p class="sub">Lecturas del HC-SR04 guardadas en Supabase · Arduino UNO</p>
+    <div class="strip mono">
+      <span><b>[ UNIDAD / HC-SR04 ]</b></span>
+      <span>ARDUINO UNO · PUENTE SERIE · SUPABASE</span>
+      <span>REV. FINAL — 2026</span>
+      <span class="live" id="live"><i></i><span id="liveText">CONECTANDO…</span></span>
     </div>
-    <div class="live" id="live"><i></i><span id="liveText">Conectando…</span></div>
+    <h1>Sensor de<br>estacionamiento<em>.</em></h1>
+    <div class="mast-foot mono">
+      <span>PANEL DE TELEMETRÍA /// LECTURAS PERSISTIDAS EN BASE DE DATOS</span>
+      <span>ZONAS: &gt;20 · 15–20 · 8–15 · 4–8 · &lt;4 CM</span>
+    </div>
   </header>
 
-  <div class="banner" id="banner" hidden></div>
+  <div class="banner mono" id="banner" hidden></div>
 
-  <div class="filters">
-    <span>Período</span>
-    <div class="seg" id="periodo">
-      <button data-min="15" aria-pressed="false">15 min</button>
-      <button data-min="60" aria-pressed="true">1 hora</button>
-      <button data-min="1440" aria-pressed="false">24 horas</button>
-      <button data-min="10080" aria-pressed="false">7 días</button>
+  <div class="controls mono">
+    <div class="ctl"><span>Período</span>
+      <div class="seg" id="periodo">
+        <button data-min="15" aria-pressed="false">15 min</button>
+        <button data-min="60" aria-pressed="true">1 hora</button>
+        <button data-min="1440" aria-pressed="false">24 horas</button>
+        <button data-min="10080" aria-pressed="false">7 días</button>
+      </div>
     </div>
-    <span>Escala del gráfico</span>
-    <div class="seg" id="escala">
-      <button data-esc="auto" aria-pressed="true">Completa</button>
-      <button data-esc="30" aria-pressed="false">Maniobra (0–30 cm)</button>
+    <div class="ctl"><span>Escala</span>
+      <div class="seg" id="escala">
+        <button data-esc="auto" aria-pressed="true">Completa</button>
+        <button data-esc="30" aria-pressed="false">Maniobra 0–30 cm</button>
+      </div>
     </div>
   </div>
 
-  <div class="grid">
-    <section class="card hero" aria-live="polite">
-      <div class="row">
-        <h2>Lectura actual</h2>
-        <div class="semaforo" id="semaforo" aria-hidden="true"><span></span><span></span><span></span></div>
-      </div>
-      <div class="now"><span class="num" id="nowNum">—</span><span class="unit">cm</span></div>
+  <main class="grid">
+    <section class="cell now" aria-live="polite">
+      <div class="tag mono"><b>01 / Lectura actual</b><span id="nowWhen"></span></div>
+      <div class="big"><output class="num" id="nowNum">—</output><span class="unit">CM</span></div>
       <div class="row">
         <span id="nowZona"></span>
-        <span class="when" id="nowWhen"></span>
+        <div class="semaforo" id="semaforo" aria-hidden="true"><span></span><span></span><span></span></div>
       </div>
     </section>
 
-    <div class="stats">
-      <section class="card stat">
-        <span class="label">Lecturas guardadas</span>
-        <span class="value" id="stTotal">—</span>
-        <span class="foot" id="stTotalFoot">en el período</span>
-      </section>
-      <section class="card stat">
-        <span class="label">Alertas de peligro</span>
-        <span class="value" id="stAlertas">—</span>
-        <span class="foot">veces que se entró a &lt; 8 cm</span>
-      </section>
-      <section class="card stat">
-        <span class="label">Distancia mínima</span>
-        <span class="value" id="stMin">—</span>
-        <span class="foot" id="stMinFoot">en el período</span>
-      </section>
-    </div>
+    <dl class="stats">
+      <div class="stat">
+        <dt class="mono">Lecturas guardadas</dt>
+        <dd id="stTotal">—</dd>
+        <span class="foot mono" id="stTotalFoot">en el período</span>
+      </div>
+      <div class="stat alert">
+        <dt class="mono">Alertas de peligro</dt>
+        <dd id="stAlertas">—</dd>
+        <span class="foot mono">entradas a &lt; 8 cm</span>
+      </div>
+      <div class="stat">
+        <dt class="mono">Distancia mínima</dt>
+        <dd id="stMin">—</dd>
+        <span class="foot mono" id="stMinFoot">en el período</span>
+      </div>
+    </dl>
 
-    <section class="card chart-card">
-      <h2>Distancia en el tiempo</h2>
-      <p class="note" id="chartNote">Líneas punteadas: límites de cada zona (4, 8, 15 y 20 cm).</p>
+    <section class="cell chart-cell">
+      <div class="tag mono"><b>02 / Distancia en el tiempo</b><span>CM ↕ · TIEMPO →</span></div>
+      <p class="note mono" id="chartNote">Líneas punteadas: límites de zona (4, 8, 15 y 20 cm).</p>
       <div class="chart" id="chart"></div>
     </section>
 
-    <section class="card dist-card">
-      <h2>Lecturas por zona</h2>
-      <p class="note">Cantidad de lecturas guardadas en cada zona.</p>
-      <div class="bars" id="bars"></div>
+    <section class="cell dist-cell">
+      <div class="tag mono"><b>03 / Lecturas por zona</b><span>N · %</span></div>
+      <div class="bars mono" id="bars"></div>
     </section>
 
-    <section class="card table-card">
-      <h2>Historial</h2>
-      <p class="note">Últimas 100 lecturas del período, de la más nueva a la más vieja.</p>
+    <section class="cell table-cell">
+      <div class="tag mono"><b>04 / Historial</b><span>Últimas 100 · más nueva primero</span></div>
       <div class="table-scroll">
-        <table>
-          <thead><tr><th>Fecha y hora</th><th class="r">Distancia</th><th>Zona</th></tr></thead>
+        <table class="mono">
+          <thead><tr><th>#</th><th>Fecha y hora</th><th class="r">Distancia</th><th>Zona</th></tr></thead>
           <tbody id="tbody"></tbody>
         </table>
       </div>
     </section>
-  </div>
+  </main>
 
-  <footer>Escuela Da Vinci · Integración Tecnológica · Hirzfeld Esteban &amp; Fernandez Pico Lucas</footer>
+  <footer class="mono">
+    <span>+ Escuela Da Vinci © 2026</span>
+    <span>Integración Tecnológica</span>
+    <span>Hirzfeld / Fernandez Pico +</span>
+  </footer>
 </div>
 
 <script>
@@ -200,34 +245,29 @@
   const CADA_MS = CFG.ACTUALIZAR_CADA_MS || 3000;
 
   // ── Zonas: mismos nombres y límites que el Arduino ─────────
-  const ICON = {
-    ok:   '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="var(--c)"/><path d="M4.8 8.2l2.1 2.1 4.3-4.5" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    warn: '<svg viewBox="0 0 16 16"><path d="M8 1.5l7 12.5H1z" fill="var(--c)"/><path d="M8 6v3.6M8 11.6v.2" stroke="#0b0b0b" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    stop: '<svg viewBox="0 0 16 16"><path d="M5 1h6l4 4v6l-4 4H5l-4-4V5z" fill="var(--c)"/><path d="M8 4.5v4.2M8 11.2v.2" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>',
-  };
   const ZONAS = {
-    LIBRE:            { nombre: "Libre",            rango: "> 20 cm",  color: "var(--good)",     icon: "ok",   led: 0 },
-    PRECAUCION_LEVE:  { nombre: "Precaución leve",  rango: "15–20 cm", color: "var(--warning)",  icon: "warn", led: 1 },
-    PRECAUCION_MEDIA: { nombre: "Precaución media", rango: "8–15 cm",  color: "var(--warning)",  icon: "warn", led: 1 },
-    PELIGRO:          { nombre: "Peligro",          rango: "4–8 cm",   color: "var(--serious)",  icon: "stop", led: 2 },
-    PELIGRO_MAXIMO:   { nombre: "Peligro máximo",   rango: "< 4 cm",   color: "var(--critical)", icon: "stop", led: 2 },
+    LIBRE:            { nombre: "Libre",            rango: "> 20 cm",  color: "var(--z-libre)",   led: 0 },
+    PRECAUCION_LEVE:  { nombre: "Precaución leve",  rango: "15–20 cm", color: "var(--z-prec)",    led: 1 },
+    PRECAUCION_MEDIA: { nombre: "Precaución media", rango: "8–15 cm",  color: "var(--z-prec)",    led: 1 },
+    PELIGRO:          { nombre: "Peligro",          rango: "4–8 cm",   color: "var(--z-peligro)", led: 2 },
+    PELIGRO_MAXIMO:   { nombre: "Peligro máximo",   rango: "< 4 cm",   color: "var(--z-max)",     led: 2 },
   };
-  const LED_COLOR = ["var(--good)", "var(--warning)", "var(--critical)"];
+  const LED_COLOR = ["var(--z-libre)", "var(--z-prec)", "var(--z-max)"];
   const LIMITES = [4, 8, 15, 20];
   const esPeligro = z => z === "PELIGRO" || z === "PELIGRO_MAXIMO";
 
   const $ = id => document.getElementById(id);
   const fmt = (n, d = 1) => n.toLocaleString("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d });
-  const fmtHora = d => d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  const fmtFecha = d => d.toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const fmtHora = d => d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+  const fmtFecha = d => d.toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 
+  // Etiqueta de zona: marcador cuadrado del color del LED + nombre (nunca solo color)
   function badge(zona) {
-    const z = ZONAS[zona] || { nombre: zona, color: "var(--axis)", icon: "warn" };
+    const z = ZONAS[zona] || { nombre: zona, color: "var(--rule)" };
     const el = document.createElement("span");
-    el.className = "badge";
-    el.style.setProperty("--c", z.color);
-    el.innerHTML = ICON[z.icon];               // ícono fijo (no viene de la base)
-    el.append(document.createTextNode(z.nombre));
+    el.className = "badge" + (zona === "PELIGRO_MAXIMO" ? " max" : "");
+    const i = document.createElement("i"); i.style.setProperty("--c", z.color);
+    el.append(i, document.createTextNode(z.nombre));
     return el;
   }
 
@@ -265,8 +305,8 @@
       render();
     } catch (e) {
       const b = $("banner");
-      b.hidden = false; b.className = "banner err";
-      b.textContent = "No se pudieron leer los datos. " + e.message;
+      b.hidden = false; b.className = "banner mono err";
+      b.textContent = "[ ERROR ] No se pudieron leer los datos. " + e.message;
     } finally {
       cargando = false;
       $("app").classList.remove("loading");
@@ -302,17 +342,17 @@
     const live = $("live"), seg = ultima ? (Date.now() - ultima.t) / 1000 : Infinity;
     const enVivo = seg < 30;
     live.classList.toggle("on", enVivo);
-    $("liveText").textContent = DEMO ? "Demostración (datos simulados)"
-      : !ultima ? "Sin lecturas todavía"
-      : enVivo ? "En vivo · actualiza cada " + CADA_MS / 1000 + " s"
-      : "Sin datos nuevos · ¿está corriendo el puente?";
+    $("liveText").textContent = DEMO ? "DEMO · DATOS SIMULADOS"
+      : !ultima ? "SIN LECTURAS"
+      : enVivo ? "EN VIVO · c/" + CADA_MS / 1000 + " S"
+      : "SIN DATOS NUEVOS · ¿PUENTE ACTIVO?";
     if (DEMO) {
-      const b = $("banner"); b.hidden = false; b.className = "banner";
-      b.textContent = "Modo demostración: los datos son SIMULADOS. Completá web/config.js con la URL y la clave de Supabase para ver las lecturas reales.";
+      const b = $("banner"); b.hidden = false; b.className = "banner mono";
+      b.textContent = "[ MODO DEMOSTRACIÓN ] Los datos son SIMULADOS. Completá web/config.js con la URL y la clave de Supabase para ver las lecturas reales.";
     }
     $("nowNum").textContent = ultima ? fmt(ultima.d) : "—";
     $("nowZona").replaceChildren(ultima ? badge(ultima.z) : "");
-    $("nowWhen").textContent = ultima ? "Última lectura: " + fmtFecha(ultima.t) : "";
+    $("nowWhen").textContent = ultima ? fmtFecha(ultima.t) : "";
     const led = ultima && ZONAS[ultima.z] ? ZONAS[ultima.z].led : -1;
     [...$("semaforo").children].forEach((s, i) => {
       s.classList.toggle("on", i === led); s.style.setProperty("--c", LED_COLOR[i]);
@@ -326,8 +366,8 @@
     $("stAlertas").textContent = alertas;
     if (datos.length) {
       const min = datos.reduce((a, b) => (b.d < a.d ? b : a));
-      $("stMin").innerHTML = ""; $("stMin").append(fmt(min.d));
-      const s = document.createElement("small"); s.textContent = "cm"; $("stMin").append(s);
+      $("stMin").replaceChildren(fmt(min.d));
+      const s = document.createElement("small"); s.textContent = "CM"; $("stMin").append(s);
       $("stMinFoot").textContent = "a las " + fmtHora(min.t);
     } else { $("stMin").textContent = "—"; $("stMinFoot").textContent = "en el período"; }
   }
@@ -337,11 +377,11 @@
     const box = $("chart");
     box.replaceChildren();
     if (datos.length < 2) {
-      const e = document.createElement("div"); e.className = "empty";
-      e.textContent = datos.length ? "Hace falta más de una lectura para dibujar el gráfico." : "No hay lecturas en este período.";
+      const e = document.createElement("div"); e.className = "empty mono";
+      e.textContent = datos.length ? "[ Hace falta más de una lectura para dibujar el gráfico ]" : "[ Sin lecturas en este período ]";
       box.append(e); return;
     }
-    const W = box.clientWidth || 700, H = 300, m = { t: 12, r: 44, b: 26, l: 40 };
+    const W = box.clientWidth || 700, H = 300, m = { t: 12, r: 46, b: 26, l: 40 };
     const iw = W - m.l - m.r, ih = H - m.t - m.b;
     const t0 = +datos[0].t, t1 = +datos[datos.length - 1].t;
     const maxD = Math.max(...datos.map(f => f.d));
@@ -355,25 +395,26 @@
     // grilla + eje Y
     const paso = yMax <= 30 ? 5 : yMax / 5;
     for (let v = 0; v <= yMax + 1e-6; v += paso) {
-      el("line", { x1: m.l, x2: m.l + iw, y1: y(v), y2: y(v), stroke: v === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 });
-      el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }).textContent = fmt(v, 0);
+      el("line", { x1: m.l, x2: m.l + iw, y1: y(v), y2: y(v), stroke: v === 0 ? "var(--ink)" : "var(--rule)", "stroke-width": v === 0 ? 1.5 : 1 });
+      el("text", { x: m.l - 8, y: y(v) + 3, "text-anchor": "end" }).textContent = fmt(v, 0);
     }
     // límites de zona
     let ultimaEtiqueta = Infinity;   // evita que las etiquetas se pisen
     LIMITES.forEach(v => {
       if (v >= yMax) return;
-      el("line", { x1: m.l, x2: m.l + iw, y1: y(v), y2: y(v), stroke: "var(--ink-2)", "stroke-width": 1, "stroke-dasharray": "3 4", opacity: .55 });
+      el("line", { x1: m.l, x2: m.l + iw, y1: y(v), y2: y(v), stroke: "var(--ink)", "stroke-width": 1, "stroke-dasharray": "2 4", opacity: .5 });
       if (ultimaEtiqueta - y(v) < 13) return;
-      el("text", { x: m.l + iw + 6, y: y(v) + 4 }).textContent = v + " cm";
+      el("text", { x: m.l + iw + 6, y: y(v) + 3 }).textContent = v + " CM";
       ultimaEtiqueta = y(v);
     });
     // eje X
     const largo = t1 - t0 > 20 * 3600e3, corto = t1 - t0 < 10 * 60e3;
     for (let i = 0; i <= 4; i++) {
       const t = t0 + (t1 - t0) * i / 4;
-      el("text", { x: x(t), y: H - 6, "text-anchor": i === 0 ? "start" : i === 4 ? "end" : "middle" })
-        .textContent = largo ? new Date(t).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
-                             : new Date(t).toLocaleTimeString("es-AR", corto ? { hour: "2-digit", minute: "2-digit", second: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
+      el("line", { x1: x(t), x2: x(t), y1: m.t + ih, y2: m.t + ih + 5, stroke: "var(--ink)", "stroke-width": 1 });
+      el("text", { x: x(t), y: H - 4, "text-anchor": i === 0 ? "start" : i === 4 ? "end" : "middle" })
+        .textContent = largo ? new Date(t).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })
+                             : new Date(t).toLocaleTimeString("es-AR", corto ? { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false } : { hour: "2-digit", minute: "2-digit", hour12: false });
     }
     // línea (se corta si hay un hueco de más de 60 s: el puente estuvo apagado)
     let dPath = "";
@@ -381,25 +422,25 @@
       const corte = i === 0 || f.t - datos[i - 1].t > 60000;
       dPath += (corte ? "M" : "L") + x(+f.t).toFixed(1) + " " + y(f.d).toFixed(1);
     });
-    el("path", { d: dPath, fill: "none", stroke: "var(--series)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" });
+    el("path", { d: dPath, fill: "none", stroke: "var(--ink)", "stroke-width": 1.75, "stroke-linejoin": "miter" });
 
-    if (escala === "30" && maxD > 30) $("chartNote").textContent = "Escala 0–30 cm: las lecturas mayores a 30 cm se ven pegadas al borde superior.";
-    else $("chartNote").textContent = "Líneas punteadas: límites de cada zona (4, 8, 15 y 20 cm).";
+    if (escala === "30" && maxD > 30) $("chartNote").textContent = "Escala 0–30 cm: las lecturas mayores a 30 cm se ven en el borde superior.";
+    else $("chartNote").textContent = "Líneas punteadas: límites de zona (4, 8, 15 y 20 cm).";
 
     // crosshair + tooltip
-    const cross = el("line", { y1: m.t, y2: m.t + ih, stroke: "var(--ink-2)", "stroke-width": 1, visibility: "hidden" });
-    const dot = el("circle", { r: 5, fill: "var(--series)", stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" });
+    const cross = el("line", { y1: m.t, y2: m.t + ih, stroke: "var(--accent)", "stroke-width": 1, visibility: "hidden" });
+    const dot = el("rect", { width: 9, height: 9, fill: "var(--accent)", stroke: "var(--paper)", "stroke-width": 2, visibility: "hidden" });
     const hit = el("rect", { x: m.l, y: m.t, width: iw, height: ih, fill: "transparent", tabindex: 0 });
-    const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; box.append(tip);
+    const tip = document.createElement("div"); tip.className = "tip mono"; tip.hidden = true; box.append(tip);
     let idx = datos.length - 1;
     function mostrar(i) {
       idx = Math.max(0, Math.min(datos.length - 1, i));
       const f = datos[idx], px = x(+f.t), py = y(f.d);
       cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
-      dot.setAttribute("cx", px); dot.setAttribute("cy", py); dot.setAttribute("visibility", "visible");
+      dot.setAttribute("x", px - 4.5); dot.setAttribute("y", py - 4.5); dot.setAttribute("visibility", "visible");
       const k = box.clientWidth / W;
-      tip.hidden = false; tip.style.left = Math.min(Math.max(px * k, 80), box.clientWidth - 80) + "px"; tip.style.top = (py * k - 12) + "px";
-      const b = document.createElement("b"); b.textContent = fmt(f.d, 2) + " cm";
+      tip.hidden = false; tip.style.left = Math.min(Math.max(px * k, 90), box.clientWidth - 90) + "px"; tip.style.top = (py * k - 14) + "px";
+      const b = document.createElement("b"); b.textContent = fmt(f.d, 2) + " CM";
       const t = document.createElement("div"); t.className = "t"; t.textContent = fmtFecha(f.t);
       tip.replaceChildren(b, badge(f.z), t);
     }
@@ -424,12 +465,13 @@
     $("bars").replaceChildren(...Object.keys(ZONAS).map(z => {
       const div = document.createElement("div"); div.className = "bar";
       const top = document.createElement("div"); top.className = "top";
-      const a = document.createElement("span"); a.append(badge(z), " ", ZONAS[z].rango);
-      const b = document.createElement("span"); b.textContent = cont[z] + " · " + Math.round(cont[z] / total * 100) + "%";
+      const a = document.createElement("span"); a.append(badge(z));
+      const r = document.createElement("span"); r.className = "rng"; r.textContent = ZONAS[z].rango; a.append(r);
+      const b = document.createElement("span"); b.className = "val"; b.textContent = cont[z] + " · " + Math.round(cont[z] / total * 100) + "%";
       top.append(a, b);
       const tr = document.createElement("div"); tr.className = "track";
       const fi = document.createElement("div"); fi.className = "fill"; fi.style.setProperty("--c", ZONAS[z].color);
-      fi.style.width = (cont[z] / max * 100) + "%"; if (!cont[z]) fi.style.minWidth = "0";
+      fi.style.width = (cont[z] / max * 100) + "%";
       tr.append(fi); div.append(top, tr); return div;
     }));
   }
@@ -438,15 +480,16 @@
     const filas = datos.slice(-100).reverse();
     if (!filas.length) {
       const tr = document.createElement("tr"), td = document.createElement("td");
-      td.colSpan = 3; td.className = "empty"; td.style.padding = "24px"; td.textContent = "No hay lecturas en este período.";
+      td.colSpan = 4; td.className = "empty"; td.style.padding = "24px"; td.textContent = "[ Sin lecturas en este período ]";
       tr.append(td); $("tbody").replaceChildren(tr); return;
     }
-    $("tbody").replaceChildren(...filas.map(f => {
+    $("tbody").replaceChildren(...filas.map((f, i) => {
       const tr = document.createElement("tr");
+      const n = document.createElement("td"); n.className = "n"; n.textContent = String(datos.length - i).padStart(3, "0");
       const a = document.createElement("td"); a.textContent = fmtFecha(f.t);
       const b = document.createElement("td"); b.className = "r"; b.textContent = fmt(f.d, 2) + " cm";
       const c = document.createElement("td"); c.append(badge(f.z));
-      tr.append(a, b, c); return tr;
+      tr.append(n, a, b, c); return tr;
     }));
   }
 
